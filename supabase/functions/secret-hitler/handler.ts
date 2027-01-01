@@ -112,7 +112,15 @@ function command(l: Lobby, user: User, body: any): object | null {
       break;
     }
     case "leave":
-      if (!l.game) l.users = l.users.filter((u) => u !== user);
+      l.users = l.users.filter((u) => u !== user);
+      if (!l.game) break;
+      // A bot takes the empty seat; with no people left there is nobody to play for.
+      if (l.users.some((u) => l.game!.players.some((p) => p.name === u.name))) {
+        l.bots.push(newBot(l.game, name));
+      } else {
+        l.game = null;
+        l.bots = [];
+      }
       break;
     case "nominate-chancellor": rules.nominateChancellor(president(), body.target); break;
     case "register-vote":

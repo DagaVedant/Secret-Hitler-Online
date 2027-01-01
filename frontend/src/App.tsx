@@ -1776,6 +1776,26 @@ class App extends Component<{}, AppState> {
         </div>
 
         <div style={{ textAlign: "center" }}>
+          <button
+            onClick={() => {
+              if (!window.confirm("Leave this game? A bot takes your seat.")) {
+                return;
+              }
+              this.onClickLeaveLobby();
+              this.clearAnimationQueue();
+              this.setState({
+                gameState: DEFAULT_GAME_STATE,
+                liberalPolicies: 0,
+                fascistPolicies: 0,
+                electionTracker: 0,
+                drawDeckSize: 17,
+                discardDeckSize: 0,
+                showAlert: false,
+              });
+            }}
+          >
+            LEAVE GAME
+          </button>
           <div id="snackbar">{this.state.snackbarMessage}</div>
         </div>
       </div>

@@ -124,3 +124,20 @@ test("only a backgrounded player is told it is their turn", async () => {
   await sync(view.president, { command: "nominate-chancellor", target: names.find((n) => n !== view.president) });
   assert.ok(sent.length >= 3 && sent.every((s) => s.endsWith("Time to vote.")), sent.join());
 });
+
+test("leaving mid-game hands the seat to a bot, and the last person ends the game", async () => {
+  const lobby = await newLobby();
+  const sync = async (name: string, extra: object = {}) =>
+    (await call({ op: "sync", lobby, name, token: token(name), since: 0, ...extra }));
+  await sync("a", { command: "select-icon", icon: "p1" });
+  await sync("b", { command: "select-icon", icon: "p2" });
+  await sync("a", { command: "start-game" });
+  await sync("b", { command: "leave" });
+  assert.equal((await sync("b")).status, 488);
+  let row = (await memoryStore.get(lobby))!.lobby;
+  assert.equal(row.bots.length, 4);
+  assert.ok(row.game!.players.find((p) => p.name === "b")!.cpu);
+  await sync("a", { command: "leave" });
+  row = (await memoryStore.get(lobby))!.lobby;
+  assert.equal(row.game, null);
+});

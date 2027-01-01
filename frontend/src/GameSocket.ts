@@ -125,6 +125,7 @@ export class GameSocket {
     if (this.closed) return;
     this.closed = true;
     clearTimeout(this.timer);
+    if (this.commands.length) void this.run(); // a "leave" queued just before closing
     document.removeEventListener("visibilitychange", this.wake);
     document.removeEventListener("visibilitychange", this.away);
     window.removeEventListener("pageshow", this.wake);
@@ -239,7 +240,7 @@ export class GameSocket {
         }
       } else {
         this.refusal = await res.text();
-        forgetSession(); // lobby gone, or the seat is not ours
+        if (!this.closed) forgetSession(); // lobby gone, or the seat is not ours
         this.commands = [];
         this.close();
       }
