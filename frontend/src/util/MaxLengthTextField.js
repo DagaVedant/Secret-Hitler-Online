@@ -58,6 +58,9 @@ class MaxLengthTextField extends Component {
                             onChange={this.handleChange}
                             placeholder={this.props.placeholder}
                             autoComplete={"off"}
+                            autoCorrect="off" /* phones "correct" codes into words */
+                            autoCapitalize={this.props.forceUpperCase ? "characters" : "words"}
+                            spellCheck={false}
                     >
                     </input>
                 </label>
