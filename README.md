@@ -49,10 +49,9 @@ Run locally (Node 24):
 
 Deploy:
 
-1. `supabase link --project-ref <ref>`, `supabase db push`, `supabase functions deploy secret-hitler`
-2. For notifications, make a VAPID key pair and set `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` with
-   `supabase secrets set`.
-3. In the GitHub repository, enable Pages (source: GitHub Actions) and set the variables `GAME_URL`
-   (`https://<ref>.supabase.co/functions/v1/secret-hitler`) and `VAPID_PUBLIC_KEY`.
+1. `supabase link --project-ref <ref>`, run the SQL in `supabase/migrations` (`supabase db push`),
+   then `supabase functions deploy secret-hitler`
+2. In the GitHub repository, enable Pages (source: GitHub Actions) and set the variable `GAME_URL`
+   (`https://<ref>.supabase.co/functions/v1/secret-hitler`).
 
-Only the function can read the `sh_lobbies` table, which keeps roles secret.
+Only the function can read its two tables, which keeps roles and the notification key secret.

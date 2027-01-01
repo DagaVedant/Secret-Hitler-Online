@@ -252,12 +252,15 @@ async function createLobby(store: Store): Promise<string> {
   }
 }
 
-export async function handle(store: Store, req: Request, push?: Push): Promise<Response> {
+export type Notifier = { publicKey: string; push: Push };
+
+export async function handle(store: Store, req: Request, notifier?: Notifier): Promise<Response> {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   if (req.method !== "POST") return reply(405, "Use POST.");
   try {
     const body = await req.json().catch(() => null);
     if (body?.op === "new") return reply(200, await createLobby(store));
+    if (body?.op === "vapid") return reply(200, notifier?.publicKey ?? "");
 
     const name = typeof body?.name === "string" ? body.name : "";
     const token = typeof body?.token === "string" ? body.token : "";
@@ -271,7 +274,7 @@ export async function handle(store: Store, req: Request, push?: Push): Promise<R
       admit(row.lobby, name, token, Date.now());
       return reply(200, "Login request valid.");
     }
-    if (body.op === "sync") return reply(200, JSON.stringify(await sync(store, body, name, token, push)));
+    if (body.op === "sync") return reply(200, JSON.stringify(await sync(store, body, name, token, notifier?.push)));
     return reply(400, "Unknown request.");
   } catch (e) {
     if (e instanceof Refused) return reply(e.status, e.message);

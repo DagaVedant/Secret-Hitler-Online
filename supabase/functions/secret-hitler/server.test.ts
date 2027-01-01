@@ -104,7 +104,7 @@ test("only a backgrounded player is told it is their turn", async () => {
   const sync = async (name: string, extra: object = {}) => {
     const body = { op: "sync", lobby, name, token: token(name), since: 0, ...extra };
     const res = await handle(memoryStore, new Request("http://x", { method: "POST", body: JSON.stringify(body) }),
-      async (to, message) => void sent.push(to.endpoint.split("/").pop() + " " + message.body));
+      { publicKey: "k", push: async (to, message) => void sent.push(to.endpoint.split("/").pop() + " " + message.body) });
     return res.json();
   };
   const keys = { p256dh: "p", auth: "a" };

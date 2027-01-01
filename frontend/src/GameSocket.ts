@@ -49,7 +49,19 @@ export function savedSession(): { name: string; lobby: string } | null {
 
 export const forgetSession = () => localStorage.removeItem(SESSION_KEY);
 
-export const VAPID_KEY = process.env.REACT_APP_VAPID_PUBLIC_KEY || "";
+// Fetched ahead of the tap: iOS wants the subscribe call close to it.
+let vapidKey: Promise<string> | undefined;
+
+function loadVapidKey(): Promise<string> {
+  vapidKey ??= post({ op: "vapid" })
+    .then((res) => (res.ok ? res.text() : ""))
+    .catch(() => "")
+    .then((key) => {
+      if (!key) vapidKey = undefined; // ask again next time
+      return key;
+    });
+  return vapidKey;
+}
 
 export const canNotify = () =>
   "Notification" in window &&
@@ -129,16 +141,18 @@ export class GameSocket {
 
   /** Registers this device for "your turn" notifications. Asks first only if told to. */
   async subscribe(ask: boolean) {
-    if (!VAPID_KEY || !canNotify()) return;
+    if (!canNotify()) return;
+    const key = loadVapidKey();
     // iOS only shows the permission prompt straight from a tap, so ask before any other await.
     if (ask) await Notification.requestPermission();
-    if (Notification.permission !== "granted") return;
+    const applicationServerKey = await key;
+    if (Notification.permission !== "granted" || !applicationServerKey) return;
     const { pushManager } = await navigator.serviceWorker.ready;
     const subscription =
       (await pushManager.getSubscription()) ??
       (await pushManager.subscribe({
         userVisibleOnly: true,
-        applicationServerKey: VAPID_KEY,
+        applicationServerKey,
       }));
     this.commands.push({
       command: "subscribe",

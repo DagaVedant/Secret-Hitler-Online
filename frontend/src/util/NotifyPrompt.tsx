@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { VAPID_KEY, canNotify } from "../GameSocket";
+import { canNotify } from "../GameSocket";
 import "./NotifyPrompt.css";
 
 const DISMISSED_KEY = "sh-notify-dismissed";
@@ -11,7 +11,6 @@ export default function NotifyPrompt({
 }) {
   const [show, setShow] = useState(
     () =>
-      !!VAPID_KEY &&
       canNotify() &&
       Notification.permission === "default" &&
       !localStorage.getItem(DISMISSED_KEY)
