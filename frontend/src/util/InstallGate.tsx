@@ -1,11 +1,14 @@
 import React from "react";
 import "./InstallGate.css";
 
-/** True on an iPhone browser tab: iOS only lets the player install the app by hand. */
+const SKIPPED_KEY = "sh-in-browser";
+
+/** True on an iPhone browser tab whose player has not chosen to stay in the browser. */
 export function needsInstall(): boolean {
   const nav = window.navigator as Navigator & { standalone?: boolean };
   return (
     /iPhone|iPod/.test(nav.userAgent) &&
+    !localStorage.getItem(SKIPPED_KEY) &&
     !nav.standalone &&
     !window.matchMedia("(display-mode: standalone)").matches
   );
@@ -22,9 +25,17 @@ export default function InstallGate() {
     <main className="install-gate">
       <h1>Add the game to your Home Screen</h1>
       <p>
-        On iPhone the game runs as an app, so you can switch away and come back
-        without losing your seat.
+        The app can notify you when it's your turn. You can also just play here
+        in the browser, without notifications.
       </p>
+      <button
+        onClick={() => {
+          localStorage.setItem(SKIPPED_KEY, "1");
+          window.location.reload();
+        }}
+      >
+        Play in browser
+      </button>
       <ol>
         <li>
           Tap <strong>Share</strong> (the square with an arrow, sometimes inside
@@ -39,7 +50,8 @@ export default function InstallGate() {
       </ol>
       {lobby && (
         <p className="install-gate-code">
-          Type this lobby code after opening: <strong>{lobby}</strong>
+          Opening from the Home Screen? Type this lobby code:{" "}
+          <strong>{lobby}</strong>
         </p>
       )}
       <p>

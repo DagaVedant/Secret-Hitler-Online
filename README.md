@@ -38,8 +38,8 @@ Secret Hitler Online is licensed under [Creative Commons BY-NC-SA 4.0](https://c
 ## This fork
 
 The Java server is replaced by a Supabase Edge Function (`supabase/functions/secret-hitler`), so a
-phone can leave the tab and come back to its seat. iPhone players are asked to add the game to their
-Home Screen, which also allows turn notifications. `backend/` is kept for reference only.
+phone can leave the tab and come back to its seat. iPhone players are invited to add the game to their
+Home Screen, which allows turn notifications; playing in the browser works too. `backend/` is kept for reference only.
 
 Run locally (Node 24):
 
