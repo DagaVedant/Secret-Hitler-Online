@@ -1,0 +1,3 @@
+[functions.secret-hitler]
+# The game has its own per-device tokens, so no Supabase login is required.
+verify_jwt = false
