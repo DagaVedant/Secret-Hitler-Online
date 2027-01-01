@@ -34,3 +34,25 @@ Secret Hitler Online is licensed under [Creative Commons BY-NC-SA 4.0](https://c
 - The web interface, animations, and server are new additions that use the same rules from the original game.
 
 ### Report problems or suggest features on the [Issues page](https://github.com/ShrimpCryptid/Secret-Hitler-Online/issues).
+
+## This fork
+
+The Java server is replaced by a Supabase Edge Function (`supabase/functions/secret-hitler`), so a
+phone can leave the tab and come back to its seat. iPhone players are asked to add the game to their
+Home Screen, which also allows turn notifications. `backend/` is kept for reference only.
+
+Run locally (Node 24):
+
+    node supabase/functions/secret-hitler/dev.ts
+    cd frontend && npm ci && npm start
+    node --test supabase/functions/secret-hitler/*.test.ts
+
+Deploy:
+
+1. `supabase link --project-ref <ref>`, `supabase db push`, `supabase functions deploy secret-hitler`
+2. For notifications, make a VAPID key pair and set `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` with
+   `supabase secrets set`.
+3. In the GitHub repository, enable Pages (source: GitHub Actions) and set the variables `GAME_URL`
+   (`https://<ref>.supabase.co/functions/v1/secret-hitler`) and `VAPID_PUBLIC_KEY`.
+
+Only the function can read the `sh_lobbies` table, which keeps roles secret.
