@@ -1,17 +1,23 @@
 import React from 'react';
 import ReactDOM from 'react-dom';
 import './index.css';
+import './variables.css';
+import './fonts.css';
 import App from './App';
-import * as serviceWorker from './serviceWorker';
+import InstallGate, { needsInstall } from './util/InstallGate';
 
 ReactDOM.render(
   <React.StrictMode>
-    <App />
+    {needsInstall() ? <InstallGate /> : <App />}
   </React.StrictMode>,
   document.getElementById('root')
 );
 
-// If you want your app to work offline and load faster, you can change
-// unregister() to register() below. Note this comes with some pitfalls.
-// Learn more about service workers: https://bit.ly/CRA-PWA
-serviceWorker.unregister();
+// Offline shell: register the service worker in production builds only.
+if ('serviceWorker' in navigator && process.env.NODE_ENV === 'production') {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch((err) => {
+      console.warn('Service worker registration failed:', err);
+    });
+  });
+}

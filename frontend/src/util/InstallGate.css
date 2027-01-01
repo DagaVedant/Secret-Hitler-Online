@@ -1,0 +1,30 @@
+.install-gate {
+    box-sizing: border-box;
+    min-height: 100vh;
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 32px 24px;
+    background: var(--backgroundDark);
+    color: var(--textColorWhite);
+    font-family: var(--textFont);
+    font-size: 17px;
+    line-height: 1.5;
+}
+
+.install-gate h1 {
+    font-family: var(--headerFont);
+    font-weight: 400;
+    font-size: 32px;
+    line-height: 1.2;
+    margin: 0 0 16px;
+}
+
+.install-gate li {
+    margin-bottom: 12px;
+}
+
+.install-gate-code strong {
+    display: block;
+    font-size: 32px;
+    letter-spacing: 0.1em;
+}
