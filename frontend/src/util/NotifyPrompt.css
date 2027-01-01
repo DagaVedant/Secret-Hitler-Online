@@ -1,0 +1,26 @@
+.notify-prompt {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px 12px;
+    padding: 12px 16px;
+    background: var(--alertFill);
+    color: var(--textColorWhite);
+    font-family: var(--textFont);
+    font-size: 15px;
+    text-align: center;
+}
+
+.notify-prompt button {
+    margin: 0;
+    min-height: 44px;
+    padding: 8px 16px;
+    font-size: 18px;
+    box-shadow: none;
+}
+
+.notify-prompt button.notify-prompt-later {
+    background: transparent;
+    border-color: var(--textColorOnDark);
+}

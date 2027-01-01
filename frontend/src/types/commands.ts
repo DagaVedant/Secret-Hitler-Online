@@ -3,6 +3,7 @@ export const enum WSCommandType {
   PING = "ping",
   START_GAME = "start-game",
   GET_STATE = "get-state",
+  LEAVE = "leave",
   REGISTER_CHANCELLOR_VETO = "chancellor-veto",
   REGISTER_PRESIDENT_VETO = "president-veto",
   REGISTER_PEEK = "register-peek",
@@ -26,6 +27,7 @@ export type ServerRequestPayload =
   | { command: WSCommandType.PING }
   | { command: WSCommandType.START_GAME }
   | { command: WSCommandType.GET_STATE }
+  | { command: WSCommandType.LEAVE }
   | { command: WSCommandType.REGISTER_CHANCELLOR_VETO }
   | { command: WSCommandType.REGISTER_PRESIDENT_VETO; veto: boolean }
   | { command: WSCommandType.REGISTER_PEEK }

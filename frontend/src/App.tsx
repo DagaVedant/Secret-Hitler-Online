@@ -12,11 +12,6 @@ import EventBar from "./event-bar/EventBar";
 import {
   PAGE,
   MAX_FAILED_CONNECTIONS,
-  SERVER_ADDRESS_HTTP,
-  NEW_LOBBY,
-  CHECK_LOGIN,
-  SERVER_ADDRESS,
-  WEBSOCKET,
   PARAM_USERNAMES,
   LOBBY_CODE_LENGTH,
   PARAM_STATE,
@@ -43,14 +38,22 @@ import {
   STATE_FASCIST_VICTORY_POLICY,
   STATE_LIBERAL_VICTORY_EXECUTION,
   STATE_LIBERAL_VICTORY_POLICY,
-  WEBSOCKET_HEADER,
   DEBUG,
   PACKET_PONG,
   PING_INTERVAL,
-  SERVER_PING,
   PARAM_ICON,
   PARAM_INVESTIGATION,
 } from "./constants";
+import {
+  GameSocket,
+  createLobby,
+  checkLogin,
+  savedSession,
+  forgetSession,
+  ConnectionStatus,
+} from "./GameSocket";
+import ConnectionBanner from "./util/ConnectionBanner";
+import NotifyPrompt from "./util/NotifyPrompt";
 
 import PlayerDisplay, {
   DISABLE_EXECUTED_PLAYERS,
@@ -144,6 +147,7 @@ type AppState = {
   name: string;
   lobby: string;
   lobbyFromURL: boolean;
+  connection: ConnectionStatus | null;
   usernames: string[];
   icons: { [key: string]: string };
   gameState: GameState;
@@ -175,6 +179,7 @@ const defaultAppState: AppState = {
   name: "P1",
   lobby: "AAAAAA",
   lobbyFromURL: false,
+  connection: null,
   usernames: [],
   icons: {},
   gameState: DEFAULT_GAME_STATE,
@@ -195,7 +200,7 @@ const defaultAppState: AppState = {
 };
 
 class App extends Component<{}, AppState> {
-  websocket?: WebSocket = undefined;
+  websocket?: GameSocket = undefined;
   failedConnections: number = 0;
   pingInterval?: NodeJS.Timeout = undefined;
   reconnectOnConnectionClosed: boolean = true;
@@ -219,10 +224,6 @@ class App extends Component<{}, AppState> {
       createLobbyName: name || "",
     };
 
-    // The website uses Google Analytics!
-    ReactGA.initialize("UA-166327773-1");
-    ReactGA.pageview("/");
-
     // These are necessary for handling class fields safely (ex: websocket)
     this.onWebSocketClose = this.onWebSocketClose.bind(this);
     this.tryOpenWebSocket = this.tryOpenWebSocket.bind(this);
@@ -240,10 +241,6 @@ class App extends Component<{}, AppState> {
     this.showChangeIconAlert = this.showChangeIconAlert.bind(this);
     this.updateChangeIconAlert = this.updateChangeIconAlert.bind(this);
     this.onClickChangeIcon = this.onClickChangeIcon.bind(this);
-
-    // Ping the server to wake it up if it's not currently being used
-    // This reduces the delay users experience when starting lobbies
-    fetch(SERVER_ADDRESS_HTTP + SERVER_PING);
   }
 
   /////////// Server Communication
@@ -254,7 +251,7 @@ class App extends Component<{}, AppState> {
    * @return {Promise<Response>}
    */
   async tryCreateLobby() {
-    return fetch(SERVER_ADDRESS_HTTP + NEW_LOBBY);
+    return createLobby();
   }
 
   /**
@@ -268,14 +265,7 @@ class App extends Component<{}, AppState> {
       category: "Login Attempt",
       action: "User attempted to provide login credentials to the server.",
     });
-    return await fetch(
-      SERVER_ADDRESS_HTTP +
-        CHECK_LOGIN +
-        "?name=" +
-        encodeURI(name) +
-        "&lobby=" +
-        encodeURI(lobby)
-    );
+    return await checkLogin(name, lobby);
   }
 
   /**
@@ -291,18 +281,6 @@ class App extends Component<{}, AppState> {
       console.log("Opening connection with lobby: " + lobby);
       console.log("Failed connections: " + this.failedConnections);
     }
-    let url =
-      WEBSOCKET_HEADER +
-      SERVER_ADDRESS +
-      WEBSOCKET +
-      "?name=" +
-      encodeURIComponent(name) +
-      "&lobby=" +
-      encodeURIComponent(lobby);
-    if (DEBUG) {
-      console.trace("TryOpenWebsocket URL: " + url);
-    }
-
     // Close existing websocket
     if (this.websocket) {
       // Clear onClose event to prevent reconnection
@@ -311,9 +289,9 @@ class App extends Component<{}, AppState> {
       this.websocket = undefined;
     }
 
-    let ws = new WebSocket(url);
+    let ws = new GameSocket(name, lobby);
     if (ws.OPEN) {
-      console.log("Websocket opened successfully to " + url);
+      console.log("Opened a session for lobby " + lobby);
       this.websocket = ws;
       this.reconnectOnConnectionClosed = true;
       // Only move the player to the lobby page if they were logging in.
@@ -334,6 +312,11 @@ class App extends Component<{}, AppState> {
       });
       ws.onmessage = (msg) => this.onWebSocketMessage(msg);
       ws.onclose = () => this.onWebSocketClose();
+      ws.onstatus = (connection) => {
+        // Polls report "fine" every time: only re-render when something changes.
+        if (connection || this.state.connection) this.setState({ connection });
+      };
+      this.setState({ connection: null });
 
       // Ping the web server at a set interval.
       if (this.pingInterval) {
@@ -370,8 +353,11 @@ class App extends Component<{}, AppState> {
     );
     //
 
+    const refusal = this.websocket?.refusal;
+    this.setState({ connection: null });
     if (
       this.reconnectOnConnectionClosed &&
+      !refusal &&
       this.failedConnections < MAX_FAILED_CONNECTIONS
     ) {
       if (this.failedConnections >= 1) {
@@ -385,13 +371,14 @@ class App extends Component<{}, AppState> {
       this.failedConnections += 1;
       this.tryOpenWebSocket(this.state.name, this.state.lobby);
     } else if (this.reconnectOnConnectionClosed) {
+      forgetSession();
       if (DEBUG) {
         console.log("Disconnecting from lobby.");
       }
       this.setState({
         joinName: this.state.name,
         joinLobby: this.state.lobby,
-        joinError: "Disconnected from the lobby.",
+        joinError: refusal || "Disconnected from the lobby.",
         page: PAGE.LOGIN,
       });
       ReactGA.event({
@@ -839,6 +826,8 @@ class App extends Component<{}, AppState> {
   }
 
   onClickLeaveLobby() {
+    this.sendWSCommand({ command: WSCommandType.LEAVE });
+    forgetSession();
     this.websocket?.close();
     this.reconnectOnConnectionClosed = false;
   }
@@ -909,7 +898,12 @@ class App extends Component<{}, AppState> {
             <textarea
               id="linkText"
               readOnly={true}
-              value={"https://secret-hitler.online/?lobby=" + this.state.lobby}
+              value={
+                  window.location.origin +
+                  window.location.pathname +
+                  "?lobby=" +
+                  this.state.lobby
+                }
             />
             <button onClick={this.onClickCopy}>COPY</button>
           </div>
@@ -1790,6 +1784,23 @@ class App extends Component<{}, AppState> {
 
   //</editor-fold>
 
+  componentDidMount() {
+    // iPhone often reloads a tab it had suspended: go straight back to the seat.
+    const saved = savedSession();
+    const linked = new URLSearchParams(window.location.search).get("lobby");
+    if (!saved || (linked && linked.toUpperCase() !== saved.lobby)) return;
+    checkLogin(saved.name, saved.lobby)
+      .then((response) => {
+        if (response.ok) {
+          this.tryOpenWebSocket(saved.name, saved.lobby);
+        } else {
+          forgetSession();
+        }
+      })
+      // Offline: take the seat anyway, the banner shows it reconnecting.
+      .catch(() => this.tryOpenWebSocket(saved.name, saved.lobby));
+  }
+
   render() {
     // Check URL params. If joining from a lobby link, open the lobby with the given code.
     let url = window.location.search;
@@ -1820,6 +1831,13 @@ class App extends Component<{}, AppState> {
     return (
       <>
         <HelmetMetaData />
+        <ConnectionBanner
+          status={this.state.connection}
+          onRetry={() => this.websocket?.retry()}
+        />
+        {this.state.page !== PAGE.LOGIN && (
+          <NotifyPrompt onEnable={() => this.websocket?.subscribe(true)} />
+        )}
         {page_render}
       </>
     );
