@@ -53,7 +53,7 @@ export const forgetSession = () => localStorage.removeItem(SESSION_KEY);
 let vapidKey: Promise<string> | undefined;
 
 function loadVapidKey(): Promise<string> {
-  vapidKey ??= post({ op: "vapid" })
+  vapidKey = vapidKey || post({ op: "vapid" })
     .then((res) => (res.ok ? res.text() : ""))
     .catch(() => "")
     .then((key) => {
